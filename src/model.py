@@ -45,4 +45,4 @@ def detect(model, processor, labels, image, threshold=threshold):
     return boxes, scores, text_labels
 
 if __name__ == "__main__":
-
+    model = load_(model)
