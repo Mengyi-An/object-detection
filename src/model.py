@@ -19,19 +19,22 @@ def load_model():
     model = model.to(device)
     model.eval()
 
-    # load processor
+    # load processor, 推理前：把图片和文本转换成模型需要的张量；推理后：把模型原始输出转换成可读的检测结果。
     processor = OwlViTProcessor.from_pretrained(model_name)
 
     return model, processor
 
 
 def detect(model, processor, labels, image, threshold=threshold):
-    inputs = processor(text = [labels], return_tensors="pt", images=image, padding=True)
+    # images = [img1, img2], text = [["cat", "dog"], ["car", "person"]]
+    # inputs included: "input_ids", "attention_mask", "pixel_values"
+    inputs = processor(text = [labels], images=image, padding=True, return_tensors="pt")
     inputs = inputs.to(device)
 
     with torch.no_grad():
         outputs = model(**inputs)
 
+    # logits → [0, 1], target_size：还原原图尺寸， text_labels：还原文本标签
     results = processor.post_process_grounded_object_detection(outputs, threshold, target_sizes=[(image.height, image.width)], text_labels=[labels])
     result = results[0]
     
@@ -45,4 +48,4 @@ def detect(model, processor, labels, image, threshold=threshold):
     return boxes, scores, text_labels
 
 if __name__ == "__main__":
-    model = load_(model)
+    model = load_model()
