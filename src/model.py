@@ -1,3 +1,18 @@
+"""
+Load the pretrained OWL-ViT model and detect objects described by text in an image.
+
+OWL-ViT = CLIP + two small heads, so it can find any object named in text:
+    image -> ViT (from CLIP) -> 24 x 24 = 576 patch vectors, each patch predicts:
+        box head   -> one box                          pred_boxes (1, 576, 4)
+        class head -> similarity with every text query  logits     (1, 576, N)
+    texts -> text encoder (from CLIP) -> N text vectors
+Post-processing keeps, for every box, the text with the highest score,
+drops boxes below the threshold and converts boxes to pixels of the original image.
+
+Usage:
+    python -m src.model
+"""
+
 import torch
 from PIL import Image
 from transformers import  OwlViTForObjectDetection, OwlViTProcessor
@@ -14,6 +29,9 @@ else:
 
 
 def load_model():
+    """
+    function: load OWL-ViT and its processor
+    """
     # load model
     model = OwlViTForObjectDetection.from_pretrained(model_name)
     model = model.to(device)
@@ -26,6 +44,20 @@ def load_model():
 
 
 def detect(model, processor, labels, image, threshold=threshold):
+    """
+    function: find the objects described by texts in one image
+
+    input:
+        labels: list of N text queries, e.g. ["a photo of a person", "a photo of a dog"]
+        image: one PIL image (RGB)
+        threshold: boxes with a lower score are dropped
+
+    output: three lists of the same length, one item per detected box
+        boxes: [[x1, y1, x2, y2], ...]   top-left and bottom-right corners, in pixels
+               (COCO annotations use [x, y, w, h] instead)
+        scores: [0.35, ...]              between 0 and 1
+        text_labels: ["a photo of a person", ...]
+    """
     # images = [img1, img2], text = [["cat", "dog"], ["car", "person"]]
     # inputs included: "input_ids", "attention_mask", "pixel_values"
     inputs = processor(text = [labels], images=image, padding=True, return_tensors="pt")
