@@ -2,6 +2,8 @@
 Load COCO val2017 detection annotations: images, boxes and the 80 object categories.
 Downloaded from cocodataset.org on first run (~1GB).
 
+Goal: put each image's id, path and boxes (category_name, category_id, bbox, iscrowd) together.
+
 Each box is [x, y, width, height] in pixels, (x, y) = top-left corner.
 Category ids go from 1 to 90 with gaps, so id_to_name maps them to names.
 
@@ -26,11 +28,11 @@ data_path = os.path.join(os.path.dirname(__file__), "..", "data")
 
 # images and annotations are two separate zip files
 images_url = "http://images.cocodataset.org/zips/val2017.zip"
-captions_url = "http://images.cocodataset.org/annotations/annotations_trainval2017.zip"
+annotations_url = "http://images.cocodataset.org/annotations/annotations_trainval2017.zip"
 
 # zip files are saved here while downloading
 images_zip_path = os.path.join(data_path, "val2017.zip")
-captions_zip_path = os.path.join(data_path, "annotations_trainval2017.zip")
+annotations_zip_path = os.path.join(data_path, "annotations_trainval2017.zip")
 
 # where the files end up after unzipping
 images_file = os.path.join(data_path, "val2017")
@@ -53,7 +55,6 @@ def download_and_unzip(url, saved_path, check_path):
     with zipfile.ZipFile(saved_path) as f:
         f.extractall(data_path)                     # unzip into data/
     os.remove(saved_path)                           # the zip is no longer needed
-
 
 
 def load_annotations():
@@ -81,8 +82,8 @@ def load_annotations():
     categories = coco["categories"]     # <class 'list'>, dict_keys(['supercategory', 'id', 'name'])
     for category in categories: 
         category_id = category["id"]
-        name = category["name"]
-        id_to_name[category_id] = name      # {1: "person", 2: "bicycle", ...}
+        category_name = category["name"]
+        id_to_name[category_id] = category_name      # {1: "person", 2: "bicycle", ...}
 
     # use the image id as key
     images = {}
@@ -90,8 +91,8 @@ def load_annotations():
         image_id = image["id"]
         file_name  = image["file_name"]
 
-        path = os.path.join(images_file, file_name)
-        images[image_id] = {"id": image_id, "path": path, "boxes": []}
+        image_path = os.path.join(images_file, file_name)
+        images[image_id] = {"id": image_id, "image_path": image_path, "boxes": []}
 
 
     for annotation in coco["annotations"]:      # <class 'list'> dict_keys(['segmentation', 'area', 'iscrowd', 'image_id', 'bbox', 'category_id', 'id'])
@@ -100,8 +101,8 @@ def load_annotations():
         category_id = annotation["category_id"]
         iscrowd = annotation["iscrowd"]
 
-        label = id_to_name[category_id]     # 44 -> "bottle"
-        box = {"bbox": bbox, "category_id": category_id, "category": label, "iscrowd": iscrowd}
+        category_name = id_to_name[category_id]   
+        box = {"bbox": bbox, "category_id": category_id, "category_name": category_name, "iscrowd": iscrowd}
         images[image_id]["boxes"].append(box) 
 
     # turn the dict into a list
@@ -164,6 +165,9 @@ def describe(images):
 
 
 if __name__ == "__main__":
+    download_and_unzip(images_url, images_zip_path, images_file)
+    download_and_unzip(annotations_url, annotations_zip_path, instances_file)
+
     images, id_to_name = load_annotations()
     describe(images)
  
