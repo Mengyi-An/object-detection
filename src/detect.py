@@ -6,7 +6,6 @@ Run OWL-ViT on every COCO val2017 image with the 80 category names as text queri
 Usage:
     python -m src.detect                   # "a photo of a ..." , all 5000 images
     python -m src.detect --prompt plain    # category names only
-    python -m src.detect --limit 50        # only the first 50 images, to measure the speed
 """
 
 import os
@@ -101,12 +100,9 @@ def run_detection(model, processor, images, texts, text_to_id):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--prompt", choices=list(prompts), default="photo")
-    parser.add_argument("--limit", type=int, default=None, help="only use the first N images")
     args = parser.parse_args()
 
     images, id_to_name = load_annotations()
-    if args.limit is not None:
-        images = images[:args.limit]
     texts, text_to_id = make_queries(id_to_name, args.prompt)
     model, processor = load_model()
 
@@ -116,8 +112,6 @@ if __name__ == "__main__":
     seconds = time.time() - start_time
 
     out_path = detections_path(args.prompt)
-    if args.limit is not None:
-        out_path = out_path.replace(".json", f"_first{args.limit}.json")
     with open(out_path, "w") as f:
         json.dump(detections, f)
 

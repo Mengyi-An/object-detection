@@ -64,16 +64,17 @@ def load_annotations():
     output:
         images: a list of 5000 dicts, one per image
             [{"id": 397133,
-              "path": ".../val2017/000000397133.jpg",
+              "image_path": ".../val2017/000000397133.jpg",
               "boxes": [{"bbox": [217.62, 240.54, 38.99, 57.75],   # [x, y, w, h]
                          "category_id": 44,
-                         "category": "bottle",
+                         "category_name": "bottle",
                          "iscrowd": 0},
                         ...]},
              ...]
         id_to_name: a dict of the 80 categories, {1: "person", 2: "bicycle", ...}
     """
     with open(instances_file, "r") as f:
+        # COCO is the abbriviation of "Common Objects in COntext" 
         coco = json.load(f)     # <class 'dict'>, dict_keys(['info', 'licenses', 'images', 'annotations', 'categories'])
 
 
@@ -140,7 +141,7 @@ def describe(images):
         for box in image["boxes"]:
             if box["iscrowd"] == 1:
                 total_iscrowd += 1
-            categories.append(box["category"])
+            categories.append(box["category_name"])
 
     # count boxes per category, then take the 5 largest: [("person", 11004), ...]
     counts = Counter(categories)
@@ -159,9 +160,9 @@ def describe(images):
 
     # show the first image, to check that path and boxes match
     first_image = images[0]
-    print(f"\nfirst image: {first_image['path']}")
+    print(f"\nfirst image: {first_image['image_path']}")
     for box in first_image["boxes"]:
-        print(f"  - {box['category']} {box['bbox']}")
+        print(f"  - {box['category_name']} {box['bbox']}")
 
 
 if __name__ == "__main__":

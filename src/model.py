@@ -56,7 +56,7 @@ def detect(model, processor, labels, image, threshold=threshold):
         boxes: [[x1, y1, x2, y2], ...]   top-left and bottom-right corners, in pixels
                (COCO annotations use [x, y, w, h] instead)
         scores: [0.35, ...]              between 0 and 1
-        text_labels: ["a photo of a person", ...]
+        box_labels: ["a photo of a person", ...]
     """
     # images = [img1, img2], text = [["cat", "dog"], ["car", "person"]]
     # inputs included: "input_ids", "attention_mask", "pixel_values"
@@ -72,74 +72,40 @@ def detect(model, processor, labels, image, threshold=threshold):
     
     boxes = result["boxes"]
     scores = result["scores"]
-    text_labels = result["text_labels"]
+    box_labels = result["text_labels"]
 
     boxes = boxes.cpu().tolist()
     scores = scores.cpu().tolist()
 
-    return boxes, scores, text_labels
-
-
-def iou(box_a, box_b):
-    """
-    function: overlap of two [x1, y1, x2, y2] boxes = intersection area / union area, between 0 and 1
-    """
-    width = max(0, min(box_a[2], box_b[2]) - max(box_a[0], box_b[0]))
-    height = max(0, min(box_a[3], box_b[3]) - max(box_a[1], box_b[1]))
-    intersection = width * height
-    area_a = (box_a[2] - box_a[0]) * (box_a[3] - box_a[1])
-    area_b = (box_b[2] - box_b[0]) * (box_b[3] - box_b[1])
-    return intersection / (area_a + area_b - intersection)
-
-
-def nms(boxes, scores, labels, iou_threshold=0.5):
-    """
-    function: non-maximum suppression, removes duplicate boxes of the same object
-    OWL-ViT sometimes gives one object two boxes from neighbouring patches (see the bowls in the test below).
-    Go through the boxes from the highest score down, keep a box unless it overlaps
-    an already kept box with the same label by more than iou_threshold.
-    The web demo (detect.js) does the same.
-
-    output: indices of the kept boxes, best first
-    """
-    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
-    kept = []
-    for i in order:
-        duplicate = False
-        for j in kept:
-            if labels[i] == labels[j] and iou(boxes[i], boxes[j]) > iou_threshold:
-                duplicate = True
-                break
-        if not duplicate:
-            kept.append(i)
-    return kept
+    return boxes, scores, box_labels
 
 
 if __name__ == "__main__":
     from src.data import load_annotations
+    from src.boxes import nms
 
     # test on the first COCO image: it has persons and bowls, but no dog
     images, id_to_name = load_annotations()
     first_image = images[0]
-    image = Image.open(first_image["path"]).convert("RGB")
+    image = Image.open(first_image["image_path"]).convert("RGB")
 
     model, processor = load_model()
     labels = ["a photo of a person", "a photo of a bowl", "a photo of a dog"]
-    boxes, scores, text_labels = detect(model, processor, labels, image)
+    boxes, scores, box_labels = detect(model, processor, labels, image)
 
     print(f"device: {device}")
-    print(f"image: {first_image['path']}, size {image.width} x {image.height}")
+    print(f"image: {first_image['image_path']}, size {image.width} x {image.height}")
     print(f"{len(boxes)} boxes with score >= {threshold}:")
-    for box, score, label in zip(boxes, scores, text_labels):
+    for box, score, label in zip(boxes, scores, box_labels):
         x1, y1, x2, y2 = box
         print(f"  {label:22s} {score:.2f}  [{x1:.0f}, {y1:.0f}, {x2:.0f}, {y2:.0f}]")
 
-    kept = nms(boxes, scores, text_labels)
+    kept = nms(boxes, scores, box_labels)
     print(f"after removing duplicates (nms): {len(kept)} boxes")
 
     # ground truth of the same image, converted to [x1, y1, x2, y2]
     print("ground truth (person, bowl):")
     for box in first_image["boxes"]:
-        if box["category"] in ["person", "bowl"]:
+        if box["category_name"] in ["person", "bowl"]:
             x, y, w, h = box["bbox"]
-            print(f"  {box['category']:22s}       [{x:.0f}, {y:.0f}, {x + w:.0f}, {y + h:.0f}]")
+            print(f"  {box['category_name']:22s}       [{x:.0f}, {y:.0f}, {x + w:.0f}, {y + h:.0f}]")
