@@ -48,7 +48,7 @@ Custom queries work for objects outside COCO (boots, ceiling lamp, camera), but 
 
 ### Browser model
 
-The demo runs the same model converted to ONNX by [Xenova](https://huggingface.co/Xenova/owlvit-base-patch32) with Transformers.js. The full-precision file is 612 MB, too large for a web page, so the demo uses the 8-bit quantized one. Measured on the first 50 images with the same evaluation:
+The demo runs the same model converted to ONNX ([onnx-community/owlvit-base-patch32-ONNX](https://huggingface.co/onnx-community/owlvit-base-patch32-ONNX)) with Transformers.js. The full-precision file is 612 MB, too large for a web page, so the demo uses the 8-bit quantized one. Measured on the first 50 images with the same evaluation (on the [Xenova](https://huggingface.co/Xenova/owlvit-base-patch32) export, whose 8-bit file does not load in current Transformers.js; the onnx-community 8-bit file scores the same within 0.2 AP):
 
 | Model                     | Size   | AP (first 50 images) |
 | ------------------------- | ------ | -------------------- |

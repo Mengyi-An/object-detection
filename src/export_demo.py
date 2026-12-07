@@ -6,8 +6,8 @@ The tab runs OWL-ViT itself with Transformers.js, so no images or vectors are ex
                        (the default queries), the default score threshold, the nms IoU,
                        and the COCO mAP from data/metrics.json (shown on the page)
 
-In the browser, "Xenova/owlvit-base-patch32" is the same model converted to ONNX and quantized
-to 8 bits (155 MB instead of 612 MB). detect.js follows the post-processing of src/model.py:
+In the browser, "onnx-community/owlvit-base-patch32-ONNX" is the same model converted to ONNX and quantized
+to 8 bits (156 MB instead of 612 MB). detect.js follows the post-processing of src/model.py:
 best text per box, score threshold, then nms() to remove duplicate boxes.
 
 Output: ../image-classifier/docs/detect/ (the image-classifier repo next to this one)
@@ -23,7 +23,7 @@ from src.detect import prompts
 from src.evaluate import metrics_path, nms_iou
 
 demo_path = os.path.join(os.path.dirname(__file__), "..", "..", "image-classifier", "docs", "detect")
-browser_model_name = "Xenova/owlvit-base-patch32"
+browser_model_name = "onnx-community/owlvit-base-patch32-ONNX"
 browser_threshold = 0.2     # people look at these boxes, so much higher than the 0.01 used for mAP
 
 
